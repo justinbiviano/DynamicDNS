@@ -4,7 +4,6 @@ go 1.27.0
 
 require (
 	github.com/cloudflare/cloudflare-go/v7 v7.10.0
-	github.com/joho/godotenv v1.5.1
 )
 
 require (

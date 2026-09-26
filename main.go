@@ -15,15 +15,9 @@ import (
 	"github.com/cloudflare/cloudflare-go/v7"
 	"github.com/cloudflare/cloudflare-go/v7/dns"
 	"github.com/cloudflare/cloudflare-go/v7/option"
-	"github.com/joho/godotenv"
 )
 
 func main() {
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("No env file found.")
-	}
-
 	interval := 5 * time.Minute
 	v := os.Getenv("CHECK_INTERVAL")
 	if v != "" {
@@ -40,17 +34,17 @@ func main() {
 }
 
 func runCheck() {
+	lastUpdate := 0
 	currentIP, publicIP, err := GetIPs()
 	if err != nil {
 		log.Println(err)
 		return
 	}
 
-	fmt.Println("Current IP", currentIP)
-	fmt.Println("Public IP", publicIP)
-
 	if currentIP != publicIP {
-		fmt.Printf("Record update required! Updating to: %s\n", publicIP)
+		log.Println("Current IP", currentIP)
+		log.Println("Public IP", publicIP)
+		log.Printf("Record update required! Updating to: %s\n", publicIP)
 		recordResponse, err := UpdateDNSRecord(publicIP)
 		if err != nil {
 			log.Printf("Error during record update: %v", err)
@@ -62,9 +56,11 @@ func runCheck() {
 			log.Printf("Failed to neaten JSON: %v", err)
 			return
 		}
-		fmt.Print(string(neatJSON))
+		log.Print(string(neatJSON))
+		log.Print("DNS Correction Made Accordingly")
 	} else {
-		fmt.Println("IP's Match")
+		lastUpdate += 1
+		log.Printf("Ip's Match. Last updae was %v run cycltes ago.", lastUpdate)
 	}
 }
 
