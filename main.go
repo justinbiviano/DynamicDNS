@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -103,14 +102,21 @@ func GetIPs() (string, string, error) {
 	}
 	publicIP := strings.TrimSpace(string(body))
 
-	resolveIP, err := net.LookupIP(os.Getenv("DOMAIN_NAME"))
+	cfClient := cloudflare.NewClient(
+		option.WithAPIToken(os.Getenv("CLOUDFLARE_API_TOKEN")),
+	)
+	record, err := cfClient.DNS.Records.Get(
+		context.TODO(),
+		os.Getenv("DNS_RECORD_ID"),
+		dns.RecordGetParams{
+			ZoneID: cloudflare.F(os.Getenv("ZONE_ID")),
+		},
+	)
 	if err != nil {
-		return "", "", fmt.Errorf("Failed resolving Domain: %w", err)
-	}
-	if len(resolveIP) == 0 {
-		return "", "", fmt.Errorf("No records found for domain")
+		return "", "", fmt.Errorf("Failed fetching DNS record from Cloudflare: %w", err)
 	}
 
-	currentIP := resolveIP[0].String()
+	currentIP := record.Content
 	return currentIP, publicIP, nil
 }
+
